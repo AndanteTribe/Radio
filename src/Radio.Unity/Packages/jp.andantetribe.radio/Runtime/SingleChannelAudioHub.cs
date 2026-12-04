@@ -47,9 +47,13 @@ namespace Radio
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UniTask PlayAsync(AudioClip key, CancellationToken cancellationToken)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return UniTask.FromCanceled(cancellationToken);
+            }
             _source.PlayOneShot(key, _volume);
             return UniTask.Delay(TimeSpan.FromSeconds(key.length), cancellationToken: cancellationToken);
         }

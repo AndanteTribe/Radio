@@ -17,6 +17,7 @@
 | `InteractiveAudioHub` | LitMotionを使ったフェードイン、クロスフェード、再生位置の同期を追加します。 |
 | `AddressableAudioHub` | リクエストごとに`AudioClip`をロードし、再生後にAddressablesハンドルを解放します。 |
 | `CachedAddressableAudioHub` | 成功したAddressablesの取得を`Dispose`まで保持します。 |
+| `ContentDirectoryAudioHub` | 渡された`Loadable<AudioClip>`を使い、Content Directoriesのクリップを再生します。 |
 | `CompositeVolumeAudioHub<TClip, TId>` | マスター音量とIDごとの音量を複数Hubへ反映します。 |
 
 再生用Hubは`IAudioHub<T>`を実装します。Addressables用Hubは`IAudioHub<AudioClip>`を包み、アドレスまたは`AssetReferenceT<AudioClip>`を入力として受け取れるようにします。`CompositeVolumeAudioHub`は音量だけを管理するため、`IAudioHub<T>`自体は実装しません。
@@ -143,6 +144,29 @@ public sealed class AudioManager : MonoBehaviour
 | `CachedAddressableAudioHub` | `CachedAddressableAudioHub(IAudioHub<AudioClip>)`<br>入力: `string`または`AssetReferenceT<AudioClip>` | 成功したAddressablesの取得を保持し、`Dispose`で参照回数分を解放します。`StopAll`は再生を停止しますが、保持中のハンドルは解放しません。Addressables導入時のみ利用できます。 |
 
 `CachedAddressableAudioHub.Dispose`は進行中の処理と同期しません。未完了の`PlayAsync`をキャンセルして結果を確認した後に破棄し、それ以降は新しい再生を開始しないでください。
+
+## Content Directoriesラッパー
+
+`ContentDirectoryAudioHub`を利用するにはUnity 6000.6以上（`UNITY_6000_6_OR_NEWER`）が必要です。追加パッケージは不要です。
+
+`ContentDirectoryAudioHub`は`IAudioHub<Loadable<AudioClip>>`を実装し、`AudioSources`、`StopAll`、`ApplyVolume`は内側のAudioClip用Hubへ委譲します。
+
+| 型 | 生成と入力 | ロードの生存期間 |
+|---|---|---|
+| `ContentDirectoryAudioHub` | `ContentDirectoryAudioHub(IAudioHub<AudioClip>)`<br>入力: `Loadable<AudioClip>` | Loadableの`Target`を再生し、解放は呼び出し元が行います。 |
+
+同じHubに同じLoadableインスタンスを渡すと、進行中のロードを共有します。キャンセルは該当リクエストの待機だけを終了し、全員がキャンセルしてもロードは継続します。Hubの外でロードを開始した場合は、その完了を待ってから`PlayAsync`に渡してください。
+
+ビルド済みディレクトリを`ContentLoadManager.RegisterContentDirectory`で登録し、`ContentLoadManager.GetRootAssets<T>`で取得したルートアセットから`Loadable<AudioClip>`を取り出します。そのLoadableを`PlayAsync`に渡してください。
+
+```csharp
+#if UNITY_6000_6_OR_NEWER
+var hub = new ContentDirectoryAudioHub(clipHub);
+await hub.PlayAsync(catalog.Clip, cancellationToken);
+#endif
+```
+
+Loadableの寿命は呼び出し元が管理します。ロードが完了し、どの再生もクリップを使わなくなった時点でLoadableの`Release()`を呼んでください。ディレクトリはアセットを使い終わるまで登録したままにします。
 
 ## 複合音量
 

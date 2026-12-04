@@ -76,18 +76,19 @@ namespace Radio.Tests
             Assert.That(Provider.ReleaseCount(NullAddress), Is.EqualTo(1));
         });
 
-        [Test]
-        public void PlayAsyncWhenAlreadyCancelledDoesNotStartEitherLoadOverload()
+        [UnityTest]
+        public IEnumerator PlayAsyncWhenAlreadyCancelledDoesNotStartEitherLoadOverload() => UniTask.ToCoroutine(async () =>
         {
             var hub = new AddressableAudioHub(Original);
             using var cts = new CancellationTokenSource();
             cts.Cancel();
 
-            Assert.Throws<OperationCanceledException>(() => _ = hub.PlayAsync(StringAddress, cts.Token));
-            Assert.Throws<OperationCanceledException>(() => _ = hub.PlayAsync(new AssetReferenceT<AudioClip>(ReferenceGuid), cts.Token));
+            await AudioHubTestUtility.AssertCanceled(hub.PlayAsync(StringAddress, cts.Token));
+            await AudioHubTestUtility.AssertCanceled(hub.PlayAsync(new AssetReferenceT<AudioClip>(ReferenceGuid), cts.Token));
             Assert.That(Provider.LoadCount(StringAddress), Is.Zero);
             Assert.That(Provider.LoadCount(ReferenceGuid), Is.Zero);
-        }
+            Assert.That(Original.PlayedClips, Is.Empty);
+        });
 
         [UnityTest]
         public IEnumerator PlayAsyncWhenCancelledDuringLoadCancelsAndReleasesAfterProviderCompletes() => UniTask.ToCoroutine(async () =>

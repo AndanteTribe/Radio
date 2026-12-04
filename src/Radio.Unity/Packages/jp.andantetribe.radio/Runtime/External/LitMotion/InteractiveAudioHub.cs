@@ -77,7 +77,10 @@ namespace Radio
         /// <inheritdoc />
         public UniTask PlayAsync(AudioClip key, CancellationToken cancellationToken)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return UniTask.FromCanceled(cancellationToken);
+            }
             _crossFadeMotionHandle.TryCancel();
 
             // If no track is currently playing, start with a fade-in

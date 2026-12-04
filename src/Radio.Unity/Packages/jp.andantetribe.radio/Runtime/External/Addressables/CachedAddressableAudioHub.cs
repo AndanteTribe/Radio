@@ -34,16 +34,24 @@ namespace Radio
         public CachedAddressableAudioHub(IAudioHub<AudioClip> original) => _original = original;
 
         /// <inheritdoc cref="IAudioHub{T}.PlayAsync(T, CancellationToken)" />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UniTask PlayAsync(string key, CancellationToken cancellationToken)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return UniTask.FromCanceled(cancellationToken);
+            }
             return PlayCoreAsync(Addressables.LoadAssetAsync<AudioClip>(key), cancellationToken);
         }
 
         /// <inheritdoc cref="IAudioHub{T}.PlayAsync(T, CancellationToken)" />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UniTask PlayAsync(AssetReferenceT<AudioClip> key, CancellationToken cancellationToken)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return UniTask.FromCanceled(cancellationToken);
+            }
             return PlayCoreAsync(Addressables.LoadAssetAsync<AudioClip>(key), cancellationToken);
         }
 
