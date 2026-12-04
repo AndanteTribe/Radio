@@ -46,10 +46,13 @@ namespace Radio
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UniTask PlayAsync(Loadable<AudioClip> key, CancellationToken cancellationToken)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return UniTask.FromCanceled(cancellationToken);
+            }
             if (key == null)
             {
-                throw new ArgumentNullException(nameof(key));
+                return UniTask.FromException(new ArgumentNullException(nameof(key)));
             }
             return PlayCoreAsync(key, cancellationToken);
         }

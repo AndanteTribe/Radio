@@ -193,16 +193,29 @@ namespace Radio.Tests
             }
         });
 
-        [Test]
-        public void AlreadyCancelledRequestsDoNotLoadOrPlay()
+        [UnityTest]
+        public IEnumerator AlreadyCancelledRequestsDoNotLoadOrPlay() => UniTask.ToCoroutine(async () =>
         {
             using var cts = new CancellationTokenSource();
             cts.Cancel();
 
-            Assert.Throws<OperationCanceledException>(() => _ = _hub.PlayAsync(_key, cts.Token));
+            var task = _hub.PlayAsync(_key, cts.Token);
+            Assert.That(task.Status, Is.EqualTo(UniTaskStatus.Canceled));
+            var exception = await AudioHubTestUtility.AssertThrows<OperationCanceledException>(task);
+            Assert.That(exception.CancellationToken, Is.EqualTo(cts.Token));
             Assert.That(_original.PlayCalls, Is.Empty);
             Assert.That(_key.Status, Is.EqualTo(LoadableStatus.None));
-        }
+        });
+
+        [UnityTest]
+        public IEnumerator NullKeyReturnsFaultedTaskWithoutPlayback() => UniTask.ToCoroutine(async () =>
+        {
+            var task = _hub.PlayAsync(null!, CancellationToken.None);
+            Assert.That(task.Status, Is.EqualTo(UniTaskStatus.Faulted));
+            var exception = await AudioHubTestUtility.AssertThrows<ArgumentNullException>(task);
+            Assert.That(exception.ParamName, Is.EqualTo("key"));
+            Assert.That(_original.PlayCalls, Is.Empty);
+        });
 
         [UnityTest]
         public IEnumerator NewRequestCanJoinAfterAllWaitersCancel() => UniTask.ToCoroutine(async () =>
