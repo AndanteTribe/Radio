@@ -104,8 +104,8 @@ namespace Radio.Tests
             Assert.Throws<DivideByZeroException>(() => _ = hub.PlayAsync(clip, CancellationToken.None));
         }
 
-        [Test]
-        public void CancellationRequestedBeforePlaybackDoesNotChangeAnySource()
+        [UnityTest]
+        public IEnumerator CancellationRequestedBeforePlaybackDoesNotChangeAnySource() => UniTask.ToCoroutine(async () =>
         {
             var channels = CreateChannels(2);
             var hub = Track(new InteractiveAudioHub(channels, TimeSpan.FromSeconds(0.03f)));
@@ -113,10 +113,9 @@ namespace Radio.Tests
             using var cancellationTokenSource = new CancellationTokenSource();
             cancellationTokenSource.Cancel();
 
-            Assert.Throws<OperationCanceledException>(() =>
-                _ = hub.PlayAsync(clip, cancellationTokenSource.Token));
+            await AudioHubTestUtility.AssertCanceled(hub.PlayAsync(clip, cancellationTokenSource.Token));
             Assert.That(channels, Has.All.Matches<AudioSource>(channel => channel.clip == null));
-        }
+        });
 
         [UnityTest]
         public IEnumerator FirstPlaybackFadesInFromTheBeginningAndCompletesAfterClipLifetime() => UniTask.ToCoroutine(async () =>

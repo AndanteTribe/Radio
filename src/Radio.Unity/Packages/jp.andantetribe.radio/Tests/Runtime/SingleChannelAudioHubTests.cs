@@ -59,16 +59,16 @@ namespace Radio.Tests
             await hub.PlayAsync(_shortClip, CancellationToken.None).Timeout(TimeSpan.FromSeconds(1));
         });
 
-        [Test]
-        public void PlayAsyncWithPreCanceledTokenDoesNotStart()
+        [UnityTest]
+        public IEnumerator PlayAsyncWithPreCanceledTokenDoesNotStart() => UniTask.ToCoroutine(async () =>
         {
             var hub = new SingleChannelAudioHub(_source);
             using var cancellationTokenSource = new CancellationTokenSource();
             cancellationTokenSource.Cancel();
 
-            Assert.Throws<OperationCanceledException>(
-                () => hub.PlayAsync(_longClip, cancellationTokenSource.Token));
-        }
+            await AudioHubTestUtility.AssertCanceled(hub.PlayAsync(_longClip, cancellationTokenSource.Token));
+            Assert.That(_source.isPlaying, Is.False);
+        });
 
         [UnityTest]
         public IEnumerator PlayAsyncWhenCanceledPropagatesCancellation() => UniTask.ToCoroutine(async () =>

@@ -17,6 +17,7 @@ English | [日本語](README_JA.md)
 | `InteractiveAudioHub` | Adds fade-in, cross-fade, and playback-position synchronization with LitMotion. |
 | `AddressableAudioHub` | Loads an `AudioClip` for each request and releases its Addressables handle after playback. |
 | `CachedAddressableAudioHub` | Retains successful Addressables acquisitions until `Dispose`. |
+| `ContentDirectoryAudioHub` | Plays clips from Content Directories using the supplied `Loadable<AudioClip>`. |
 | `CompositeVolumeAudioHub<TClip, TId>` | Applies a master volume and per-ID volumes to groups of hubs. |
 
 The playback hubs implement `IAudioHub<T>`. Addressables hubs wrap an `IAudioHub<AudioClip>` and change its input to an address or `AssetReferenceT<AudioClip>`. `CompositeVolumeAudioHub` coordinates volume only and does not itself implement `IAudioHub<T>`.
@@ -143,6 +144,29 @@ Both wrappers implement `IAudioHub<string>` and `IAudioHub<AssetReferenceT<Audio
 | `CachedAddressableAudioHub` | `CachedAddressableAudioHub(IAudioHub<AudioClip>)`<br>Input: `string` or `AssetReferenceT<AudioClip>` | Retains every successful Addressables acquisition and releases the corresponding reference counts in `Dispose`. `StopAll` stops playback without releasing cached handles. Available only with Addressables. |
 
 `CachedAddressableAudioHub.Dispose` is not synchronized with in-flight operations. Cancel and observe outstanding `PlayAsync` calls before disposing it, and do not start new requests afterwards.
+
+## Content Directories Wrapper
+
+`ContentDirectoryAudioHub` requires Unity 6000.6 or later (`UNITY_6000_6_OR_NEWER`). No additional package is required.
+
+`ContentDirectoryAudioHub` implements `IAudioHub<Loadable<AudioClip>>` and delegates `AudioSources`, `StopAll`, and `ApplyVolume` to the wrapped clip hub.
+
+| Type | Construction and input | Load lifetime |
+|---|---|---|
+| `ContentDirectoryAudioHub` | `ContentDirectoryAudioHub(IAudioHub<AudioClip>)`<br>Input: `Loadable<AudioClip>` | Plays the loadable's `Target` and leaves release to the caller. |
+
+Requests to the same hub for the same loadable instance share a pending load. Cancelling a request ends only its wait; the load continues even if all requests cancel. If you start loading outside this hub, await that load before calling `PlayAsync`.
+
+Register the built content directory with `ContentLoadManager.RegisterContentDirectory` and obtain a `Loadable<AudioClip>` from a root asset returned by `ContentLoadManager.GetRootAssets<T>`. Pass that loadable to `PlayAsync`:
+
+```csharp
+#if UNITY_6000_6_OR_NEWER
+var hub = new ContentDirectoryAudioHub(clipHub);
+await hub.PlayAsync(catalog.Clip, cancellationToken);
+#endif
+```
+
+The application owns the loadable's lifetime. Once loading has finished and no playback needs the clip, call `Release()` on the loadable. Keep the directory registered until you have finished using its assets.
 
 ## Composite Volume
 
