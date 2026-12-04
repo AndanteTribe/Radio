@@ -40,6 +40,7 @@ namespace Radio
         public ContentDirectoryAudioHub(IAudioHub<AudioClip> original) => _original = original;
 
         /// <inheritdoc cref="IAudioHub{T}.PlayAsync(T, CancellationToken)" />
+        /// <exception cref="InvalidOperationException">The load completed without an audio clip.</exception>
         /// <remarks>
         /// Reuses the supplied loadable and its target. Do not directly release it while Radio is using it.
         /// </remarks>
@@ -124,7 +125,10 @@ namespace Radio
             try
             {
                 // Consume exactly once, returning the Awaitable to its pool and observing failures.
-                awaiter.GetResult();
+                if (awaiter.GetResult() == null)
+                {
+                    error = new InvalidOperationException("Failed to load AudioClip " + loadable.LoadableObjectId + ".");
+                }
             }
             catch (Exception exception)
             {

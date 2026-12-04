@@ -5,6 +5,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
@@ -215,6 +216,31 @@ namespace Radio.Tests
             var exception = await AudioHubTestUtility.AssertThrows<ArgumentNullException>(task);
             Assert.That(exception.ParamName, Is.EqualTo("key"));
             Assert.That(_original.PlayCalls, Is.Empty);
+        });
+
+        [UnityTest]
+        public IEnumerator MissingClipFaultsAllWaitersWithoutPlayback() => UniTask.ToCoroutine(async () =>
+        {
+            var missingId = LoadableObjectIdEditorUtility.CreateLoadableObjectId(
+                new UnityEngine.GUID("0b4262f0cba14f2a8f0a0f1c53127ea8"), FileIdentifierType.PrimaryArtifact, 8300000);
+            var missing = new Loadable<AudioClip>(missingId);
+            try
+            {
+                LogAssert.Expect(LogType.Error, new Regex(@"ObjectLoadOperation<UnityEngine\.AudioClip> .* cannot be loaded"));
+                var first = _hub.PlayAsync(missing, CancellationToken.None);
+                var second = _hub.PlayAsync(missing, CancellationToken.None);
+
+                var firstError = await AudioHubTestUtility.AssertThrows<InvalidOperationException>(first);
+                var secondError = await AudioHubTestUtility.AssertThrows<InvalidOperationException>(second);
+                Assert.That(firstError.Message, Does.Contain(missingId.ToString()));
+                Assert.That(secondError, Is.SameAs(firstError));
+                Assert.That(missing.Status, Is.EqualTo(LoadableStatus.Failed));
+                Assert.That(_original.PlayCalls, Is.Empty);
+            }
+            finally
+            {
+                missing.Release();
+            }
         });
 
         [UnityTest]
