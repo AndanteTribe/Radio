@@ -104,6 +104,17 @@ namespace Radio.Tests
             Assert.Throws<DivideByZeroException>(() => _ = hub.PlayAsync(clip, CancellationToken.None));
         }
 
+        [Test]
+        public void NullClipThrowsAtCallSiteEvenWhenCanceled()
+        {
+            var hub = Track(new InteractiveAudioHub(CreateChannels(2)));
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+
+            var error = Assert.Throws<ArgumentNullException>(() => _ = hub.PlayAsync(null!, cts.Token));
+            Assert.That(error!.ParamName, Is.EqualTo("key"));
+        }
+
         [UnityTest]
         public IEnumerator CancellationRequestedBeforePlaybackDoesNotChangeAnySource() => UniTask.ToCoroutine(async () =>
         {

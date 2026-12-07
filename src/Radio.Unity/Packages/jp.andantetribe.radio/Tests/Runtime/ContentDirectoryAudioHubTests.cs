@@ -208,15 +208,21 @@ namespace Radio.Tests
             Assert.That(_key.Status, Is.EqualTo(LoadableStatus.None));
         });
 
-        [UnityTest]
-        public IEnumerator NullKeyReturnsFaultedTaskWithoutPlayback() => UniTask.ToCoroutine(async () =>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NullKeyThrowsAtCallSiteWithoutPlayback(bool cancelFirst)
         {
-            var task = _hub.PlayAsync(null!, CancellationToken.None);
-            Assert.That(task.Status, Is.EqualTo(UniTaskStatus.Faulted));
-            var exception = await AudioHubTestUtility.AssertThrows<ArgumentNullException>(task);
-            Assert.That(exception.ParamName, Is.EqualTo("key"));
+            using var cts = new CancellationTokenSource();
+            if (cancelFirst)
+            {
+                cts.Cancel();
+            }
+
+            var exception = Assert.Throws<ArgumentNullException>(() => _ = _hub.PlayAsync(null!, cts.Token));
+            Assert.That(exception!.ParamName, Is.EqualTo("key"));
             Assert.That(_original.PlayCalls, Is.Empty);
-        });
+            Assert.That(_key.Status, Is.EqualTo(LoadableStatus.None));
+        }
 
         [UnityTest]
         public IEnumerator MissingClipFaultsAllWaitersWithoutPlayback() => UniTask.ToCoroutine(async () =>

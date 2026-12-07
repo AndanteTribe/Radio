@@ -77,6 +77,7 @@ namespace Radio
         /// <inheritdoc />
         public UniTask PlayAsync(AudioClip key, CancellationToken cancellationToken)
         {
+            ThrowHelper.ThrowIfNull(key, nameof(key));
             if (cancellationToken.IsCancellationRequested)
             {
                 return UniTask.FromCanceled(cancellationToken);

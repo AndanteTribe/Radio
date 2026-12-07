@@ -51,6 +51,28 @@ namespace Radio.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new SingleChannelAudioHub(_source, volume));
         }
 
+        [Test]
+        public void NullClipThrowsAtCallSiteEvenWhenCanceled()
+        {
+            var hub = new SingleChannelAudioHub(_source);
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+
+            var error = Assert.Throws<ArgumentNullException>(() => _ = hub.PlayAsync(null!, cts.Token));
+            Assert.That(error!.ParamName, Is.EqualTo("key"));
+        }
+
+        [Test]
+        public void DestroyedClipThrowsAtCallSite()
+        {
+            var hub = new SingleChannelAudioHub(_source);
+            var clip = AudioClip.Create("Destroyed clip", 128, 1, 44100, false);
+            UnityEngine.Object.DestroyImmediate(clip);
+
+            var error = Assert.Throws<ArgumentNullException>(() => _ = hub.PlayAsync(clip, CancellationToken.None));
+            Assert.That(error!.ParamName, Is.EqualTo("key"));
+        }
+
         [UnityTest]
         public IEnumerator PlayAsyncCompletesAfterClipDuration() => UniTask.ToCoroutine(async () =>
         {

@@ -37,6 +37,7 @@ namespace Radio
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UniTask PlayAsync(string key, CancellationToken cancellationToken)
         {
+            ThrowHelper.ThrowIfNull(key, nameof(key));
             if (cancellationToken.IsCancellationRequested)
             {
                 return UniTask.FromCanceled(cancellationToken);
@@ -48,6 +49,7 @@ namespace Radio
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UniTask PlayAsync(AssetReferenceT<AudioClip> key, CancellationToken cancellationToken)
         {
+            ThrowHelper.ThrowIfNull(key, nameof(key));
             if (cancellationToken.IsCancellationRequested)
             {
                 return UniTask.FromCanceled(cancellationToken);
