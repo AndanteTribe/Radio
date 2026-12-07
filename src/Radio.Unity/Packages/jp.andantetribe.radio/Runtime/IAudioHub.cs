@@ -24,8 +24,13 @@ namespace Radio
         /// <param name="key">The key that identifies the audio content to play.</param>
         /// <param name="cancellationToken">A token that cancels the playback operation.</param>
         /// <returns>A task that represents the playback lifetime.</returns>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="key"/> is null. Thrown at the call site, even when
+        /// <paramref name="cancellationToken"/> is already canceled.
+        /// A destroyed Unity object is treated as null.
+        /// </exception>
         /// <exception cref="OperationCanceledException">
-        /// <paramref name="cancellationToken"/> is cancelled.
+        /// The returned task is awaited after playback is canceled.
         /// </exception>
         UniTask PlayAsync(T key, CancellationToken cancellationToken);
 

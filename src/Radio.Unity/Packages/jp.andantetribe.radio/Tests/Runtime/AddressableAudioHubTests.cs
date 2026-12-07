@@ -20,6 +20,22 @@ namespace Radio.Tests
 {
     public class AddressableAudioHubTests : AddressableAudioHubTestBase
     {
+        [Test]
+        public void NullKeyThrowsAtCallSiteForBothOverloadsEvenWhenCanceled()
+        {
+            var hub = new AddressableAudioHub(Original);
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+
+            var stringError = Assert.Throws<ArgumentNullException>(
+                () => _ = hub.PlayAsync((string)null!, cts.Token));
+            var assetError = Assert.Throws<ArgumentNullException>(
+                () => _ = hub.PlayAsync((AssetReferenceT<AudioClip>)null!, cts.Token));
+            Assert.That(stringError!.ParamName, Is.EqualTo("key"));
+            Assert.That(assetError!.ParamName, Is.EqualTo("key"));
+            Assert.That(Original.PlayedClips, Is.Empty);
+        }
+
         [UnityTest]
         public IEnumerator PlayAsyncByStringLoadsDelegatesAndReleases() => UniTask.ToCoroutine(async () =>
         {

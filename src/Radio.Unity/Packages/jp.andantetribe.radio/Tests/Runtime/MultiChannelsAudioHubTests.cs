@@ -84,6 +84,17 @@ namespace Radio.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => hub.ApplyVolume(volume));
         }
 
+        [Test]
+        public void NullClipThrowsAtCallSiteEvenWhenCanceled()
+        {
+            var hub = new MultiChannelsAudioHub(CreateChannels(2));
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+
+            var error = Assert.Throws<ArgumentNullException>(() => _ = hub.PlayAsync(null!, cts.Token));
+            Assert.That(error!.ParamName, Is.EqualTo("key"));
+        }
+
         [UnityTest]
         public IEnumerator PlayAsyncRotatesChannelsAndLoopingPlayCompletesAfterOneCycle() =>
             UniTask.ToCoroutine(async () =>
